@@ -1,0 +1,123 @@
+<div class="background-animation"></div>
+
+<nav class="navbar glass-nav p-3">
+    <div class="container d-flex justify-content-between align-items-center">
+        <a class="navbar-brand text-light d-flex align-items-center gap-2" href="#">
+            <i class="fa-solid fa-microchip fs-3 text-primary-gradient"></i>
+            <span class="fs-4 fw-bold">CodeScan<span class="text-primary-gradient">AI</span></span>
+        </a>
+        <div class="nav-links">
+            <a href="#history" class="text-light text-decoration-none slide-hover">History</a>
+        </div>
+    </div>
+</nav>
+
+<main class="container my-5">
+    <div class="row g-5">
+        <div class="col-lg-7">
+            <div class="glass-card p-5 h-100 scan-container">
+                <h2 class="fw-bold mb-4">Initialize <span class="text-primary-gradient">Scan</span></h2>
+                <p class="text-muted mb-4">Paste your source code or upload a file. Our high-precision N-Gram engine will cross-reference it with our secure database via TS WebAPI.</p>
+                
+                <form (ngSubmit)="onSubmit()">
+                    <div class="mb-4">
+                        <label class="form-label text-light fw-semibold">Author Name</label>
+                        <input type="text" name="author" [(ngModel)]="author" class="form-control dark-input" placeholder="e.g., John Doe" required>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label text-light fw-semibold">Source Code</label>
+                        <textarea name="codeText" [(ngModel)]="codeText" class="form-control dark-input code-font" rows="8" placeholder="Paste your typescript/javascript code here..." required></textarea>
+                        <div class="text-end mt-2">
+                            <label for="fileUpload" class="btn btn-outline-light btn-sm text-white">
+                                <i class="fa-solid fa-file-code me-2"></i>Upload File
+                            </label>
+                            <input type="file" id="fileUpload" class="d-none" (change)="onFileSelected($event)">
+                        </div>
+                    </div>
+
+                    <button type="submit" [disabled]="!author || !codeText || isScanning" class="btn btn-primary-gradient w-100 py-3 fw-bold fs-5 shadow-lg position-relative overflow-hidden glow-btn">
+                        <span class="position-relative z-1 d-flex align-items-center justify-content-center gap-2">
+                            <i class="fa-solid" [ngClass]="isScanning ? 'fa-spinner fa-spin' : 'fa-radar'"></i> 
+                            {{ isScanning ? 'Analyzing...' : 'Start Analysis' }}
+                        </span>
+                    </button>
+                    
+                    <div *ngIf="error" class="alert alert-danger mt-3">
+                        <i class="fa-solid fa-triangle-exclamation"></i> {{ error }}
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="col-lg-5">
+            <div class="glass-card p-5 h-100 d-flex flex-column justify-content-center align-items-center text-center">
+                <!-- Idle State -->
+                <div *ngIf="!isScanning && !scanResult" class="idle-state">
+                    <i class="fa-solid fa-shield-halved display-1 text-muted opacity-50 mb-4"></i>
+                    <h4 class="text-muted">Awaiting Input</h4>
+                    <p class="text-muted small">Real-time similarity index will appear here.</p>
+                </div>
+
+                <!-- Scanning State -->
+                <div *ngIf="isScanning" class="scanning fade-in">
+                    <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;"></div>
+                    <h4 class="fw-bold">Analyzing Patterns...</h4>
+                    <p class="text-muted small">Running strongly typed N-Gram algorithms...</p>
+                </div>
+
+                <!-- Result State -->
+                <div *ngIf="!isScanning && scanResult" class="fade-in w-100">
+                    <h4 class="text-muted fw-semibold mb-4">Analysis Result</h4>
+                    
+                    <div class="result-circle mb-4">
+                        <span class="score-text" [ngClass]="getScoreColorClass()">{{ scanResult.plagiarismScore }}%</span>
+                        <span class="text-muted small text-uppercase fw-bold tracking-widest">Similarity</span>
+                    </div>
+
+                    <h5 class="fw-bold mb-3" [ngClass]="getScoreColorClass()">
+                        <i class="fa-solid me-2" [ngClass]="getScoreIconClass()"></i>
+                        {{ getScoreMessage() }}
+                    </h5>
+                    
+                    <div *ngIf="scanResult.matchedWith" class="alert alert-dark border border-secondary mt-4 text-start" style="background: rgba(0,0,0,0.2);">
+                        <p class="mb-1 text-muted small">Highest structural match found with:</p>
+                        <strong class="text-light"><i class="fa-solid fa-user-astronaut me-2"></i> {{ scanResult.matchedWith }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Table -->
+    <div class="row mt-5" id="history">
+        <div class="col-12">
+            <div class="glass-card p-5">
+                <h3 class="fw-bold mb-4 d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-primary-gradient"></i> Global Submissions
+                </h3>
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover align-middle custom-table">
+                        <thead>
+                            <tr>
+                                <th>Author</th>
+                                <th>Code Signature (Extract)</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let item of history">
+                                <td class="fw-semibold text-light"><i class="fa-solid fa-user-circle me-2 text-primary"></i> {{ item.author }}</td>
+                                <td class="code-font text-muted small">{{ (item.code_text | slice:0:50) + '...' }}</td>
+                                <td class="small opacity-75"><i class="fa-regular fa-calendar me-1"></i> {{ item.created_at | date:'medium' }}</td>
+                            </tr>
+                            <tr *ngIf="history.length === 0">
+                                <td colspan="3" class="text-center text-muted py-4">No submissions found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
